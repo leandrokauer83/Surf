@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surf Garopaba e Imbituba</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b6e8f">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9f1f1;--card:#fff;--ink:#0d2b36;--mut:#52707a;--line:#c6dadc;--sea:#08788a;--sun:#f2b134}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#071c24;--card:#0e2a34;--ink:#e4f2f2;--mut:#93b2b9;--line:#21434e;--sea:#35b9c4}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1,h2,h3,.n{font-family:'Barlow Condensed',system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:2.3rem}h2{font-size:1.5rem;margin:26px 0 10px}small,.m{color:var(--mut)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button.on{background:var(--sea);color:var(--bg);border-color:var(--sea)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.b{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;margin-bottom:6px;align-items:center}
+.b .n{font-size:1.9rem}.b.top{border:3px solid var(--sun);padding:14px}
+.b.sel{outline:2px solid var(--sea)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tl{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;padding:6px 0}
+.tl button{flex:0 0 40px;padding:0;border:0;background:none;font-size:12px}
+.tl i{display:block;background:var(--sea);border-radius:4px 4px 0 0;opacity:.55}
+.tl .on{color:var(--ink);background:none}.tl .on i{opacity:1;background:var(--sun)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}dt{color:var(--mut)}dd{margin:0;font-weight:600}
+.x{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;width:100%;margin:4px 0 10px}summary{cursor:pointer;font-weight:600}label{display:block}
+</style></head><body><main>
+<h1>Surf Garopaba e Imbituba</h1>
+<div id="upd" class="m">Carregando previsão…</div>
+<h2>Onde está o melhor surf hoje?</h2>
+<div class="row" style="margin-bottom:10px"><button id="d0" class="on">Hoje</button><button id="d1">Amanhã</button><button id="rl">Atualizar</button></div>
+<div id="rank"></div>
+<div id="det"></div>
+<h2>Comparar praias</h2>
+<div id="pick" class="row"></div><div id="cmp" class="x card" style="margin-top:8px"></div>
+<h2>Diário de surf</h2>
+<div class="card"><label>Praia<select id="lb"></select></label><label>Dia<select id="ld"></select></label><label>Hora<select id="lh"></select></label>
+<label>Como foi o surf?<select id="ln"><option value="5">5 · ótimo</option><option value="4">4 · bom</option><option value="3" selected>3 · regular</option><option value="2">2 · fraco</option><option value="1">1 · ruim</option></select></label>
+<label>Tamanho para você<select id="lt"><option value="-1">pequeno demais</option><option value="0" selected>bom</option><option value="1">grande demais</option></select></label>
+<div class="row"><button id="lg">Registrar sessão</button></div><p id="lm" class="m" aria-live="polite"></p><div id="ll"></div></div>
+<h2>Configurações</h2>
+<details class="card"><summary>Editar vento e ondulação ideais</summary>
+<p><label>Praia<select id="cb"></select></label><label>Melhor vento (vem de)<select id="cw"></select></label><label>Melhor ondulação (vem de)<select id="cs"></select></label></p>
+<div class="row"><button id="rs">Restaurar padrão desta praia</button></div><p id="cm" class="m" aria-live="polite"></p></details>
+<h2>Sobre os dados</h2>
+<p class="m">Fonte: Open-Meteo (modelos de tempo e mar). Todos os valores são <b>previstos</b>, nenhum é medido na praia. A grade do modelo marinho tem vários quilômetros, então praias vizinhas podem receber o mesmo mar; a diferença entre elas vem da orientação e exposição de cada uma, que são <b>estimativas</b> e precisam ser ajustadas por quem conhece o local. Vento e ondulação ideais seguem principalmente os guias do Surf-Forecast (as marcadas como estimativa não têm fonte confiável); coordenadas são aproximadas; altura ideal, exposição e maré são estimativas. A maré vem do nível do mar modelado e não substitui a tábua de marés. A nota não avalia fundo, crowd, balneabilidade ou segurança.</p>
+</main>
+<script>
+// face: oposto do vento terral ideal; swell: direção ideal; exp: fração da onda que chega; h: altura ideal (m); tide: maré preferida (0 baixa, 1 alta)
+const B=[
+{n:'Garopaba',lat:-28.025,lon:-48.620,face:0,swell:90,exp:.6,h:[.6,1.5],tide:.5,ideal:'ondulação L, vento S'},
+{n:'Ferrugem',lat:-28.078,lon:-48.628,face:135,swell:135,exp:1,h:[.9,2],tide:.5,ideal:'ondulação SE, vento NO'},
+{n:'Silveira',lat:-28.038,lon:-48.608,face:112,swell:135,exp:1.1,h:[1.2,2.8],tide:.5,ideal:'ondulação SE, vento ONO'},
+{n:'Barra',lat:-28.095,lon:-48.632,face:100,swell:120,exp:.9,h:[.8,1.8],tide:.4,ideal:'ondulação ESE, vento O (estimativa sem fonte)'},
+{n:'Ouvidor',lat:-28.108,lon:-48.636,face:112,swell:45,exp:.95,h:[.8,2],tide:.5,ideal:'ondulação NE, vento ONO'},
+{n:'Gamboa',lat:-27.955,lon:-48.627,face:135,swell:135,exp:.8,h:[.7,1.6],tide:.5,ideal:'ondulação SE, vento NO'},
+{n:'Vila (Imbituba)',lat:-28.240,lon:-48.660,face:225,swell:158,exp:1.1,h:[1,2.5],tide:.5,ideal:'ondulação SSE, vento NE (fontes divergem sobre o vento)'},
+{n:'Vermelha',lat:-28.118,lon:-48.638,face:90,swell:112,exp:0.9,h:[.8,2],tide:.5,ideal:'ondulação ESE, vento O (estimativa sem fonte)'},
+{n:'Rosa',lat:-28.128,lon:-48.642,face:90,swell:135,exp:1,h:[.8,2.5],tide:.5,ideal:'ondulação SE, vento O'},
+{n:'Luz',lat:-28.148,lon:-48.648,face:90,swell:135,exp:0.8,h:[.8,1.8],tide:.5,ideal:'ondulação SE, vento O (estimativa)'},
+{n:'Ibiraquera',lat:-28.160,lon:-48.660,face:135,swell:180,exp:1,h:[.9,2],tide:.5,ideal:'ondulação S, vento NO'},
+{n:'Ribanceira',lat:-28.190,lon:-48.660,face:45,swell:180,exp:0.9,h:[.8,2],tide:.5,ideal:'ondulação S, vento SO'},
+{n:'d’Água',lat:-28.210,lon:-48.660,face:45,swell:180,exp:0.7,h:[.8,2],tide:.5,ideal:'ondulação S, vento SO'},
+{n:'Porto',lat:-28.228,lon:-48.665,face:90,swell:90,exp:0.5,h:[.5,1.5],tide:.5,ideal:'ondulação L, vento O (estimativa sem fonte)'},
+{n:'Itapirubá Norte',lat:-28.340,lon:-48.700,face:180,swell:135,exp:1,h:[.8,2],tide:.5,ideal:'ondulação SE, vento S'}];
+const $=id=>document.getElementById(id);
+const DIR=['N','NNE','NE','ENE','L','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const near=d=>Math.round(d/22.5)%16,KEY='surf-ajustes';
+const DEF=B.map(b=>({face:b.face,swell:b.swell,ideal:b.ideal,h:b.h}));
+let CFG={},RAW=null;
+try{CFG=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function apply(){B.forEach((b,i)=>{const c=CFG[b.n];Object.assign(b,DEF[i]);b.h=[...DEF[i].h];if(!c)return;
+ if(c.w!=null)b.face=(c.w+180)%360;if(c.s!=null)b.swell=c.s;
+ b.ideal=`ondulação ${DIR[near(b.swell)]}, vento ${DIR[near(b.face+180)]} (ajustado por você)`});learn()}
+let LOG=[];try{LOG=JSON.parse(localStorage.getItem('surf-diario'))||[]}catch(e){}
+const avg=(d,base,n)=>{const x=d.reduce((a,v)=>a+Math.sin(v*Math.PI/180),0),y=d.reduce((a,v)=>a+Math.cos(v*Math.PI/180),0),t=Math.atan2(x,y)*180/Math.PI,dif=((t-base+540)%360)-180;return(base+dif*n/(n+3)+360)%360};
+// Nível intermediário: faixa de altura mais contida; o diário ajusta a partir de 3 sessões boas
+function learn(){const good=LOG.filter(l=>l.n>=4&&l.t===0);
+ B.forEach((b,i)=>{let[a,z]=[Math.max(.7,DEF[i].h[0]*.85),Math.min(1.8,DEF[i].h[1])];
+  if(good.length>=3){const H=good.map(l=>l.H),k=good.length/(good.length+3);a+=(Math.min(...H)-a)*k;z+=(Math.max(...H)-z)*k}
+  for(const l of LOG){if(l.t>0)z=Math.min(z,l.H*.9);if(l.t<0)a=Math.max(a,l.H*1.1)}
+  z=Math.max(z,a+.3);b.h=[a,z];
+  const g=good.filter(l=>l.b===b.n),v=g.filter(l=>l.wv>=8);
+  if(v.length>=3)b.face=(avg(v.map(l=>l.wd),(b.face+180)%360,v.length)+180)%360;
+  if(g.length>=3)b.swell=avg(g.map(l=>l.sw),b.swell,g.length);
+  b.ideal+=`; altura ${a.toFixed(1)}–${z.toFixed(1)} m${g.length>=3?' (inclui seu diário)':''}`})}
+function logs(){$('ll').innerHTML=LOG.map((l,i)=>`<p class="m">${l.d.slice(8)}/${l.d.slice(5,7)} ${l.hr}h · ${l.b} · nota ${l.n} · ${l.H.toFixed(1)} m <button data-x="${i}">Apagar</button></p>`).reverse().join('')}
+function store(msg){let ok=true;try{localStorage.setItem('surf-diario',JSON.stringify(LOG))}catch(e){ok=false}
+ apply();build();form();logs();render();$('lm').textContent=msg+(ok?'':' Não foi possível salvar: vale até fechar a página.')}
+async function add(){const b=B[$('lb').value],d=$('ld').value,hr=+$('lh').value,n=+$('ln').value,t=+$('lt').value;
+ $('lm').textContent='Buscando as condições…';
+ try{const q=`latitude=${b.lat}&longitude=${b.lon}&timezone=America%2FSao_Paulo&start_date=${d}&end_date=${d}&hourly=`;
+  const get=async u=>{const x=await fetch(u);if(!x.ok)throw 0;return(await x.json()).hourly};
+  const[w,m]=await Promise.all([get('https://api.open-meteo.com/v1/forecast?'+q+'wind_speed_10m,wind_direction_10m'),get('https://marine-api.open-meteo.com/v1/marine?'+q+'wave_height,wave_period,wave_direction,sea_level_height_msl')]);
+  const h=m.wave_height[hr],sw=m.wave_direction[hr];if(h==null||sw==null)throw 0;
+  LOG.push({b:b.n,d,hr,n,t,H:h*b.exp,p:m.wave_period[hr],sw,wd:w.wind_direction_10m[hr],wv:w.wind_speed_10m[hr],mare:m.sea_level_height_msl[hr]});
+  store('Sessão registrada.')}catch(e){$('lm').textContent='Não consegui buscar as condições. Confira a internet e tente de novo.'}}
+function build(){if(!RAW)return;const[w,m]=RAW;D=B.map((b,i)=>[0,1].map(d=>w[i].hourly.time.slice(d*24,d*24+24).map((_,j)=>hourData(b,w[i],m[i],d*24+j))))}
+let form;
+function save(msg){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){ok=false}
+ apply();build();form();render();$('cm').textContent=msg+(ok?'':' Este visualizador não permite salvar: o ajuste vale até fechar a página.')}
+let D=[],day=0,sel=null,hr=null,cmp=[0,1];
+const ang=(a,b)=>Math.abs((a-b+540)%360-180);
+const card=d=>d==null?'indisponível':['N','NE','L','SE','S','SO','O','NO'][Math.round(d/45)%8];
+const f=(v,u,c=1)=>v==null?'indisponível':v.toFixed(c).replace('.',',')+u;
+const clamp=v=>Math.max(0,Math.min(1,v));
+const wtype=(dir,face)=>{if(dir==null)return'indisponível';const a=ang(dir,face);return a>=135?'terral':a>=100?'lateral-terral':a>=80?'lateral':a>=45?'lateral-maral':'maral'};
+const cls=s=>s<3?'Péssimas':s<5?'Ruins':s<7?'Regulares':s<9?'Boas':'Excelentes';
+
+function hourData(b,w,m,i){
+ const H=k=>m.hourly[k]?.[i]??null,W=k=>w.hourly[k]?.[i]??null,date=w.hourly.time[i].slice(0,10);
+ const lv=m.hourly.time.map((t,j)=>t.startsWith(date)?m.hourly.sea_level_height_msl?.[j]:null).filter(v=>v!=null);
+ const l=H('sea_level_height_msl');
+ const o={t:+w.hourly.time[i].slice(11,13),h:H('wave_height'),p:H('swell_wave_period')??H('wave_period'),dir:H('swell_wave_direction')??H('wave_direction'),wh:H('wind_wave_height'),sst:H('sea_surface_temperature'),cv:H('ocean_current_velocity'),cd:H('ocean_current_direction'),level:l,
+  tide:l==null||!lv.length?null:(l-Math.min(...lv))/(Math.max(...lv)-Math.min(...lv)||1),
+  air:W('temperature_2m'),feel:W('apparent_temperature'),ws:W('wind_speed_10m'),wd:W('wind_direction_10m'),g:W('wind_gusts_10m')};
+ if(o.h!=null)o.h*=b.exp;
+ score(b,o);return o}
+
+function score(b,o){
+ if([o.h,o.p,o.dir,o.ws,o.wd].includes(null)){o.s=null;o.pro=[];o.con=['Faltam dados essenciais para a nota'];return}
+ const [lo,hi]=b.h,off=ang(o.wd,b.face),sw=ang(o.dir,b.swell);
+ const parts=[
+  [3,o.h<lo?clamp((o.h-.3)/(lo-.3)):o.h>hi?clamp(1-(o.h-hi)/1.5):1,'altura boa para a praia',o.h<lo?'ondas pequenas':'mar grande demais para a praia'],
+  [2,clamp((o.p-6)/6),'período favorável','período curto'],
+  [1.5,clamp(1-(sw-20)/80),'ondulação alinhada com a praia','ondulação mal alinhada'],
+  [2.5,clamp(off>=100?1-Math.max(0,o.ws-18)/25:off>=80?.8-o.ws/40:1-o.ws/(off>=45?28:22)),o.ws<8?'vento fraco':'vento '+wtype(o.wd,b.face)+' favorável','vento '+wtype(o.wd,b.face)+' prejudica']];
+ if(o.g!=null)parts.push([.5,clamp(1-(o.g-20)/30),'poucas rajadas','rajadas fortes']);
+ if(o.cv!=null)parts.push([.5,clamp(1-(o.cv-.5)/2.5),'corrente fraca','corrente forte']);
+ if(o.tide!=null)parts.push([.5,clamp(1-Math.abs(o.tide-b.tide)*1.5),'maré favorável','maré desfavorável']);
+ if(o.wh!=null)parts.push([1,clamp(1-(o.wh*b.exp/(o.h||1)-.3)/.6),'mar organizado','mar mexido']);
+ let q=parts.reduce((a,p)=>a+p[0]*p[1],0)/parts.reduce((a,p)=>a+p[0],0);
+ let s=1+9*q; if(o.h<.4)s=Math.min(s,2); else if(o.h<lo)s=Math.min(s,3+5*clamp((o.h-.4)/(lo-.4)));
+ o.s=Math.round(s*10)/10;
+ o.pro=parts.filter(p=>p[1]>=.7).map(p=>p[2]);o.con=parts.filter(p=>p[1]<.5).map(p=>p[3])}
+
+const hours=i=>D[i][day].filter(o=>o.t>=6&&o.t<=18);
+const best=i=>hours(i).filter(o=>o.s!=null).sort((a,b)=>b.s-a.s)[0];
+const at=i=>hours(i).find(o=>o.t===hr)||best(i)||hours(i)[0];
+const sea=o=>o.wh==null||o.h==null?'indisponível':o.h<.4?'quase sem onda':o.wh/o.h>.7?'mexido':o.wh/o.h>.4?'um pouco mexido':'organizado';
+
+function tides(a){const r=[];for(let j=1;j<a.length-1;j++){const[p,c,n]=[a[j-1].level,a[j].level,a[j+1].level];if(p==null||c==null||n==null)continue;
+ if(c>p&&c>=n)r.push(`alta ~${a[j].t}h (${f(c,' m',2)})`);if(c<p&&c<=n)r.push(`baixa ~${a[j].t}h (${f(c,' m',2)})`)}return r.join(', ')||'indisponível'}
+
+const rows=o=>[['Onda na praia (estimada)',f(o.h,' m')],['Período',f(o.p,' s')],['Ondulação de',card(o.dir)],['Água',f(o.sst,' °C')],['Vento',f(o.ws,' km/h',0)],['Direção do vento',o.wd==null?'indisponível':card(o.wd)],['Corrente',o.cv==null?'indisponível':f(o.cv,' km/h')+' para '+card(o.cd)],['Nota',f(o.s,'/10')]];
+
+function render(){
+ if(!D.length)return;
+ const order=B.map((b,i)=>i).sort((a,b)=>(best(b)?.s??0)-(best(a)?.s??0));
+ if(sel==null)sel=order[0];
+ $('rank').innerHTML=order.map((i,k)=>{const o=best(i);return`<button class="b ${k?'':'top'} ${i===sel?'sel':''}" data-b="${i}"><span><b>${k+1}ª Praia ${({Garopaba:'de ',Ibiraquera:'de ','Itapirubá Norte':'de ',Silveira:'do ',Ouvidor:'do ',Rosa:'do ',Porto:'do ','d’Água':''}[B[i].n]??'da ')+B[i].n}</b><br><small>${o?`melhor às ${o.t}h, ${f(o.h,' m')}, ${cls(o.s).toLowerCase()} condições`:'sem dados'}</small></span><span class="n">${o?f(o.s,''):'–'}</span></button>`}).join('');
+ const o=at(sel),b=B[sel],a=D[sel][day],bt=best(sel);
+ $('det').innerHTML=`<h2>${b.n}: hora a hora</h2><div class="card">
+ <div class="m">${bt?`Melhor horário: ${bt.t}h, nota ${f(bt.s,'')}, ondas ${f(bt.h,' m')}, vento ${card(bt.wd)} ${f(bt.ws,' km/h',0)}, mar ${sea(bt)}.`:'Sem nota disponível.'}</div>
+ <div><b>Ideal:</b> ${b.ideal}.</div>
+ <div class="tl">${hours(sel).map(x=>`<button data-h="${x.t}" class="${x.t===o.t?'on':''}">${x.s==null?'–':Math.round(x.s)}<i style="height:${(x.s||0)*8}px"></i>${x.t}h</button>`).join('')}</div>
+ <h3>${o.t}h: ${o.s==null?'nota indisponível':`nota ${f(o.s,'/10')}, ${cls(o.s).toLowerCase()} condições`}</h3>
+ <p><b>A favor:</b> ${o.pro.join(', ')||'nada se destaca'}.<br><b>Contra:</b> ${o.con.join(', ')||'nada relevante'}.</p>
+ <dl>${[...rows(o).slice(0,3),['Vento',`${f(o.ws,' km/h',0)} de ${card(o.wd)}, ${wtype(o.wd,b.face)}`],['Rajadas',f(o.g,' km/h',0)],['Ar',f(o.air,' °C')],['Sensação',f(o.feel,' °C')],['Água',f(o.sst,' °C')],rows(o)[6],['Mar',sea(o)],['Nível do mar',f(o.level,' m',2)],['Marés',tides(a)],['Confiança',day?'baixa a média (amanhã)':'média (modelo, sem medição local); baixa para maré e corrente']].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>`;
+ $('pick').innerHTML=B.map((b,i)=>`<button data-c="${i}" class="${cmp.includes(i)?'on':''}">${b.n}</button>`).join('');
+ $('cmp').innerHTML=cmp.length<2?'Escolha pelo menos duas praias.':`<table><tr><th>${o.t}h</th>${cmp.map(i=>`<th>${B[i].n}</th>`).join('')}</tr>${rows(o).map((r,k)=>`<tr><td>${r[0]}</td>${cmp.map(i=>`<td>${rows(at(i))[k][1]}</td>`).join('')}</tr>`).join('')}</table>`}
+
+async function load(){
+ $('upd').textContent='Carregando previsão…';
+ const q=`latitude=${B.map(b=>b.lat)}&longitude=${B.map(b=>b.lon)}&timezone=America/Sao_Paulo&forecast_days=2&hourly=`;
+ try{
+  const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+  const [w,m]=await Promise.all([
+   get('https://api.open-meteo.com/v1/forecast?'+q+'temperature_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,wind_gusts_10m'),
+   get('https://marine-api.open-meteo.com/v1/marine?'+q+'wave_height,wave_period,wave_direction,swell_wave_period,swell_wave_direction,wind_wave_height,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl')]);
+  RAW=[w,m];build();
+  render();
+  $('upd').textContent='Atualizado em '+new Date().toLocaleString('pt-BR')+'. Atualiza a cada 30 minutos.';
+ }catch(e){$('upd').textContent=(D.length?'Falha ao atualizar; mostrando a última previsão carregada. ':'Sem previsão. ')+'Abra este arquivo no navegador, com internet, e toque em Atualizar. ('+e.message+')'}}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(t.id==='rl')return load();
+ if(t.id==='d0'||t.id==='d1'){day=+t.id[1];hr=null;sel=null;$('d0').className=day?'':'on';$('d1').className=day?'on':''}
+ if(d.b){sel=+d.b;hr=null}if(d.h)hr=+d.h;
+ if(d.c){const i=+d.c;cmp=cmp.includes(i)?cmp.filter(x=>x!==i):[...cmp,i]}
+ render()});
+$('cb').innerHTML=B.map((b,i)=>`<option value="${i}">${b.n}</option>`).join('');
+$('cw').innerHTML=$('cs').innerHTML=DIR.map((d,i)=>`<option value="${i*22.5}">${d}</option>`).join('');
+const opt=d=>near(d)*22.5;
+form=()=>{const b=B[$('cb').value];$('cw').value=opt(b.face+180);$('cs').value=opt(b.swell)};
+$('cb').onchange=()=>{form();$('cm').textContent=''};
+const edit=(k,el)=>{const n=B[$('cb').value].n;CFG[n]={...CFG[n],[k]:+el.value};save('Ajuste salvo.')};
+$('cw').onchange=e=>edit('w',e.target);$('cs').onchange=e=>edit('s',e.target);
+$('rs').onclick=()=>{delete CFG[B[$('cb').value].n];save('Padrão restaurado.')};
+apply();form();
+$('lb').innerHTML=$('cb').innerHTML;
+$('ld').innerHTML=[0,1,2,3,4,5,6].map(k=>{const v=new Date(Date.now()-k*864e5).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});return`<option value="${v}">${k?v.slice(8)+'/'+v.slice(5,7):'Hoje'}</option>`}).join('');
+$('lh').innerHTML=Array.from({length:15},(_,k)=>`<option value="${k+5}"${k==3?' selected':''}>${k+5}h</option>`).join('');
+$('lg').onclick=add;
+$('ll').onclick=e=>{const x=e.target.dataset.x;if(x!=null){LOG.splice(+x,1);store('Sessão apagada.')}};
+logs();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+load();setInterval(load,18e5);
+</script></body></html>
