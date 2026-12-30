@@ -136,7 +136,8 @@ function score(b,o){
  o.s=Math.round(s*10)/10;
  o.pro=parts.filter(p=>p[1]>=.7).map(p=>p[2]);o.con=parts.filter(p=>p[1]<.5).map(p=>p[3])}
 
-const hours=i=>D[i][day].filter(o=>o.t>=6&&o.t<=18);
+const nowH=()=>+new Date().toLocaleTimeString('en-GB',{timeZone:'America/Sao_Paulo'}).slice(0,2);
+const hours=i=>D[i][day].filter(o=>o.t>=6&&o.t<=18&&(day||o.t>=nowH()));
 const best=i=>hours(i).filter(o=>o.s!=null).sort((a,b)=>b.s-a.s)[0];
 const at=i=>hours(i).find(o=>o.t===hr)||best(i)||hours(i)[0];
 const sea=o=>o.wh==null||o.h==null?'indisponível':o.h<.4?'quase sem onda':o.wh/o.h>.7?'mexido':o.wh/o.h>.4?'um pouco mexido':'organizado';
@@ -148,6 +149,7 @@ const rows=o=>[['Onda na praia (estimada)',f(o.h,' m')],['Período',f(o.p,' s')]
 
 function render(){
  if(!D.length)return;
+ const late=nowH()>18;if(late)day=1;$('d0').disabled=late;$('d0').className=day?'':'on';$('d1').className=day?'on':'';
  const order=B.map((b,i)=>i).sort((a,b)=>(best(b)?.s??0)-(best(a)?.s??0));
  if(sel==null)sel=order[0];
  $('rank').innerHTML=order.map((i,k)=>{const o=best(i);return`<button class="b ${k?'':'top'} ${i===sel?'sel':''}" data-b="${i}"><span><b>${k+1}ª Praia ${({Garopaba:'de ',Ibiraquera:'de ','Itapirubá Norte':'de ',Silveira:'do ',Ouvidor:'do ',Rosa:'do ',Porto:'do ','d’Água':''}[B[i].n]??'da ')+B[i].n}</b><br><small>${o?`melhor às ${o.t}h, ${f(o.h,' m')}, ${cls(o.s).toLowerCase()} condições`:'sem dados'}</small></span><span class="n">${o?f(o.s,''):'–'}</span></button>`}).join('');
@@ -197,5 +199,6 @@ $('lg').onclick=add;
 $('ll').onclick=e=>{const x=e.target.dataset.x;if(x!=null){LOG.splice(+x,1);store('Sessão apagada.')}};
 logs();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
-load();setInterval(load,18e5);
+load();setInterval(load,18e5);setInterval(render,3e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script></body></html>
