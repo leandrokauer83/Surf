@@ -44,6 +44,9 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 <details class="card"><summary>Editar vento e ondulação ideais</summary>
 <p><label>Praia<select id="cb"></select></label><label>Melhor vento (vem de)<select id="cw"></select></label><label>Melhor ondulação (vem de)<select id="cs"></select></label></p>
 <div class="row"><button id="rs">Restaurar padrão desta praia</button></div><p id="cm" class="m" aria-live="polite"></p></details>
+<h2>Backup</h2>
+<div class="card"><p class="m">Salva o diário e os ajustes em um arquivo.</p><div class="row"><button id="ex">Exportar</button></div>
+<label>Importar backup<input type="file" id="im" accept=".json,application/json"></label><p id="bm" class="m" aria-live="polite"></p></div>
 <h2>Sobre os dados</h2>
 <p class="m">Fonte: Open-Meteo (modelos de tempo e mar). Todos os valores são <b>previstos</b>, nenhum é medido na praia. A grade do modelo marinho tem vários quilômetros, então praias vizinhas podem receber o mesmo mar; a diferença entre elas vem da orientação e exposição de cada uma, que são <b>estimativas</b> e precisam ser ajustadas por quem conhece o local. Vento e ondulação ideais seguem principalmente os guias do Surf-Forecast (as marcadas como estimativa não têm fonte confiável); coordenadas são aproximadas; altura ideal, exposição e maré são estimativas. A maré vem do nível do mar modelado e não substitui a tábua de marés. A nota não avalia fundo, crowd, balneabilidade ou segurança.</p>
 </main>
@@ -97,6 +100,18 @@ async function add(){const b=B[$('lb').value],d=$('ld').value,hr=+$('lh').value,
   const h=m.wave_height[hr],sw=m.wave_direction[hr];if(h==null||sw==null)throw 0;
   LOG.push({b:b.n,d,hr,n,t,H:h*b.exp,p:m.wave_period[hr],sw,wd:w.wind_direction_10m[hr],wv:w.wind_speed_10m[hr],mare:m.sea_level_height_msl[hr]});
   store('Sessão registrada.')}catch(e){$('lm').textContent='Não consegui buscar as condições. Confira a internet e tente de novo.'}}
+function exportar(){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'surf',LOG,CFG})],{type:'application/json'}));
+ a.download='surf-backup-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();
+ $('bm').textContent='Backup gerado. Procure na pasta Downloads.'}
+// Junta o backup ao que já existe, sem duplicar sessões
+function merge(x){if(x?.app!=='surf'||!Array.isArray(x.LOG))throw 0;
+ const key=l=>[l.b,l.d,l.hr].join('|'),have=new Set(LOG.map(key)),nomes=B.map(b=>b.n);let n=0;
+ for(const l of x.LOG){if(!l||!nomes.includes(l.b)||!/^\d{4}-\d\d-\d\d$/.test(l.d)||!['hr','n','t','H','sw','wd','wv'].every(k=>Number.isFinite(l[k]))||have.has(key(l)))continue;LOG.push(l);have.add(key(l));n++}
+ for(const nm of nomes){const c=x.CFG?.[nm];if(c)CFG[nm]={...(Number.isFinite(c.w)&&{w:c.w}),...(Number.isFinite(c.s)&&{s:c.s})}}
+ LOG.sort((a,b)=>a.d.localeCompare(b.d)||a.hr-b.hr);
+ try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}
+ store('');$('bm').textContent=`Backup importado: ${n} sessões novas.`}
 function build(){if(!RAW)return;const[w,m]=RAW;D=B.map((b,i)=>[0,1].map(d=>w[i].hourly.time.slice(d*24,d*24+24).map((_,j)=>hourData(b,w[i],m[i],d*24+j))))}
 let form;
 function save(msg){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){ok=false}
@@ -195,7 +210,8 @@ apply();form();
 $('lb').innerHTML=$('cb').innerHTML;
 $('ld').innerHTML=[0,1,2,3,4,5,6].map(k=>{const v=new Date(Date.now()-k*864e5).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});return`<option value="${v}">${k?v.slice(8)+'/'+v.slice(5,7):'Hoje'}</option>`}).join('');
 $('lh').innerHTML=Array.from({length:15},(_,k)=>`<option value="${k+5}"${k==3?' selected':''}>${k+5}h</option>`).join('');
-$('lg').onclick=add;
+$('lg').onclick=add;$('ex').onclick=exportar;
+$('im').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{merge(JSON.parse(await f.text()))}catch(x){$('bm').textContent='Arquivo de backup inválido.'}e.target.value=''};
 $('ll').onclick=e=>{const x=e.target.dataset.x;if(x!=null){LOG.splice(+x,1);store('Sessão apagada.')}};
 logs();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
