@@ -43,6 +43,10 @@ input[type=time],input[type=text],select{font:inherit;color:inherit;background:v
 <label>Tamanho<input type="text" id="pm" maxlength="20" placeholder="ex.: 6'2&quot;"></label>
 <label>Volume (litros)<input type="text" id="pv" maxlength="10" inputmode="decimal" placeholder="ex.: 32"></label>
 <label>Quilhas e observações<input type="text" id="po" maxlength="80" placeholder="ex.: triquilha, remou bem"></label>
+<label>Nome do pico (opcional)<input type="text" id="pk" maxlength="40" placeholder="ex.: canto sul"></label>
+<p class="m">Localização (opcional)</p>
+<div class="row"><button id="gp">Estou na praia: usar GPS</button> <button id="mp">Marcar no mapa</button> <button id="lx">Remover</button></div>
+<div id="map" style="height:260px;margin:8px 0;display:none"></div><p id="pl" class="m" aria-live="polite">Sem localização.</p>
 <div class="row"><button id="lg">Registrar sessão</button></div><p id="lm" class="m" aria-live="polite"></p><div id="ll"></div></div>
 <h2>Configurações</h2>
 <details class="card"><summary>Editar vento e ondulação ideais</summary>
@@ -93,12 +97,30 @@ function learn(){const good=LOG.filter(l=>l.n>=4&&l.t===0);
   if(v.length>=3)b.face=(avg(v.map(l=>l.wd),(b.face+180)%360,v.length)+180)%360;
   if(g.length>=3)b.swell=avg(g.map(l=>l.sw),b.swell,g.length);
   b.ideal+=`; altura ${a.toFixed(1)}–${z.toFixed(1)} m${g.length>=3?' (inclui seu diário)':''}`})}
+let LOC=null,MAP=null,MK=null;
+const km=(a,b,c,d)=>Math.hypot(a-c,(b-d)*Math.cos(a*Math.PI/180))*111;
+function setLoc(la,lo,src){LOC={la,lo,src};const b=B[$('lb').value],d=km(la,lo,b.lat,b.lon);
+ $('pl').textContent=`Ponto ${src==='gps'?'do GPS':'do mapa'}: ${la.toFixed(5)}, ${lo.toFixed(5)}`+(d>3?` (atenção: a ${d.toFixed(0)} km da praia escolhida)`:'');
+ if(MAP){MK?MK.setLatLng([la,lo]):MK=L.circleMarker([la,lo]).addTo(MAP)}}
+function semLoc(){LOC=null;if(MK){MK.remove();MK=null}$('pl').textContent='Sem localização.'}
+function gps(){if(!navigator.geolocation){$('pl').textContent='GPS indisponível. Marque no mapa.';return}
+ $('pl').textContent='Obtendo localização…';
+ navigator.geolocation.getCurrentPosition(x=>{const c=x.coords;setLoc(c.latitude,c.longitude,'gps');if(MAP)MAP.setView([c.latitude,c.longitude],16);$('pl').textContent+=` · precisão ${Math.round(c.accuracy)} m`},
+  ()=>$('pl').textContent='Não consegui a localização. Libere a permissão ou marque no mapa.',{enableHighAccuracy:true,timeout:15000})}
+function carregarLeaflet(){return window.L?Promise.resolve():new Promise((ok,no)=>{const u='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.',c=document.createElement('link'),j=document.createElement('script');
+ c.rel='stylesheet';c.href=u+'css';j.src=u+'js';j.onload=ok;j.onerror=()=>{j.remove();no()};document.head.append(c,j)})}
+async function mapa(){try{await carregarLeaflet()}catch(e){$('pl').textContent='Não consegui carregar o mapa. Confira a internet.';return}
+ $('map').style.display='block';const b=B[$('lb').value],c=LOC?[LOC.la,LOC.lo]:[b.lat,b.lon];
+ if(!MAP){MAP=L.map('map').setView(c,15);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP);MAP.on('click',e=>setLoc(e.latlng.lat,e.latlng.lng,'mapa'))}
+ MAP.invalidateSize();MAP.setView(c,15);if(LOC)setLoc(LOC.la,LOC.lo,LOC.src);else $('pl').textContent='Toque no mapa onde você surfou.'}
+const local=l=>{const x=l.loc,p=l.pico?esc(l.pico):'';if(!x||!Number.isFinite(x.la)||!Number.isFinite(x.lo))return p||'—';
+ return`${p?p+' · ':''}<a href="https://www.google.com/maps?q=${x.la},${x.lo}" target="_blank" rel="noopener">ver no mapa</a>`};
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const prancha=x=>x?[x.t,x.m,x.v&&x.v+' L',x.o].filter(Boolean).map(esc).join(' · '):'';
 // repete a prancha da última sessão registrada
 const ultima=()=>{const x=LOG.at(-1)?.pr;if(x)['t','m','v','o'].forEach(k=>$('p'+k).value=x[k]??'')};
 const num=(v,u,c=1)=>Number.isFinite(v)?v.toFixed(c).replace('.',',')+u:'—';
-function logs(){$('ll').innerHTML=LOG.map((l,i)=>`<p class="m"><b>${l.d.slice(8)}/${l.d.slice(5,7)} ${l.ini?l.ini+'–'+l.fim:l.hr+'h'} · ${l.b} · nota ${l.n} · tamanho ${l.t<0?'pequeno':l.t>0?'grande':'bom'}</b><br>Onda ${num(l.H,' m')} · período ${num(l.p,' s')} · ondulação de ${card(l.sw)}<br>Vento ${num(l.wv,' km/h',0)} de ${card(l.wd)} · rajadas ${num(l.g,' km/h',0)}<br>Nível do mar ${num(l.mare,' m',2)} · água ${num(l.sst,' °C')}<br>Prancha: ${prancha(l.pr)||'—'}<br><button data-x="${i}">Apagar</button></p>`).reverse().join('')}
+function logs(){$('ll').innerHTML=LOG.map((l,i)=>`<p class="m"><b>${l.d.slice(8)}/${l.d.slice(5,7)} ${l.ini?l.ini+'–'+l.fim:l.hr+'h'} · ${l.b} · nota ${l.n} · tamanho ${l.t<0?'pequeno':l.t>0?'grande':'bom'}</b><br>Onda ${num(l.H,' m')} · período ${num(l.p,' s')} · ondulação de ${card(l.sw)}<br>Vento ${num(l.wv,' km/h',0)} de ${card(l.wd)} · rajadas ${num(l.g,' km/h',0)}<br>Nível do mar ${num(l.mare,' m',2)} · água ${num(l.sst,' °C')}<br>Prancha: ${prancha(l.pr)||'—'}<br>Local: ${local(l)}<br><button data-x="${i}">Apagar</button></p>`).reverse().join('')}
 function store(msg){let ok=true;try{localStorage.setItem('surf-diario',JSON.stringify(LOG))}catch(e){ok=false}
  apply();build();form();logs();render();$('lm').textContent=msg+(ok?'':' Não foi possível salvar: vale até fechar a página.')}
 async function add(){const b=B[$('lb').value],d=$('ld').value,ini=$('lh').value,fim=$('lf').value,hr=+ini.slice(0,2),n=+$('ln').value,t=+$('lt').value;
@@ -111,7 +133,8 @@ async function add(){const b=B[$('lb').value],d=$('ld').value,ini=$('lh').value,
   const ult=Math.max(hr,+fim.slice(0,2)-(fim.slice(3)==='00'?1:0)),hs=Array.from({length:ult-hr+1},(_,k)=>hr+k);
   const vals=a=>hs.map(k=>a?.[k]).filter(v=>v!=null),med=a=>{const v=vals(a);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null},dirm=a=>{const v=vals(a);return v.length?avg(v,v[0],1e9):null};
   const h=med(m.wave_height),sw=dirm(m.wave_direction),wd=dirm(w.wind_direction_10m),wv=med(w.wind_speed_10m);if([h,sw,wd,wv].includes(null))throw 0;
-  LOG.push({b:b.n,d,hr,ini,fim,n,t,H:h*b.exp,p:med(m.wave_period),sw,wd,wv,mare:med(m.sea_level_height_msl),g:med(w.wind_gusts_10m),sst:med(m.sea_surface_temperature),pr:{t:$('pt').value,m:$('pm').value.trim(),v:$('pv').value.trim(),o:$('po').value.trim()}});
+  LOG.push({b:b.n,d,hr,ini,fim,n,t,H:h*b.exp,p:med(m.wave_period),sw,wd,wv,mare:med(m.sea_level_height_msl),g:med(w.wind_gusts_10m),sst:med(m.sea_surface_temperature),pr:{t:$('pt').value,m:$('pm').value.trim(),v:$('pv').value.trim(),o:$('po').value.trim()},pico:$('pk').value.trim(),loc:LOC});
+  semLoc();$('pk').value='';
   store('Sessão registrada.')}catch(e){$('lm').textContent='Não consegui buscar as condições. Confira a internet e tente de novo.'}}
 function exportar(){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'surf',LOG,CFG})],{type:'application/json'}));
@@ -226,7 +249,8 @@ $('rs').onclick=()=>{delete CFG[B[$('cb').value].n];save('Padrão restaurado.')}
 apply();form();
 $('lb').innerHTML=$('cb').innerHTML;
 $('ld').innerHTML=[0,1,2,3,4,5,6].map(k=>{const v=new Date(Date.now()-k*864e5).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});return`<option value="${v}">${k?v.slice(8)+'/'+v.slice(5,7):'Hoje'}</option>`}).join('');
-$('lg').onclick=add;$('ex').onclick=exportar;
+$('lg').onclick=add;$('gp').onclick=gps;$('mp').onclick=mapa;$('lx').onclick=semLoc;
+$('lb').onchange=()=>{semLoc();$('pk').value='';if(MAP)mapa()};$('ex').onclick=exportar;
 $('im').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{merge(JSON.parse(await f.text()))}catch(x){$('bm').textContent='Arquivo de backup inválido.'}e.target.value=''};
 $('ll').onclick=e=>{const x=e.target.dataset.x;if(x!=null){LOG.splice(+x,1);store('Sessão apagada.')}};
 logs();ultima();
