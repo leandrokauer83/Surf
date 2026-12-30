@@ -167,12 +167,16 @@ function tides(a){const r=[];for(let j=1;j<a.length-1;j++){const[p,c,n]=[a[j-1].
 
 const rows=o=>[['Onda na praia (estimada)',f(o.h,' m')],['Período',f(o.p,' s')],['Ondulação de',card(o.dir)],['Água',f(o.sst,' °C')],['Vento',f(o.ws,' km/h',0)],['Direção do vento',o.wd==null?'indisponível':card(o.wd)],['Corrente',o.cv==null?'indisponível':f(o.cv,' km/h')+' para '+card(o.cd)],['Nota',f(o.s,'/10')]];
 
+// seta aponta para onde vai; a letra diz de onde vem
+const seta=d=>'↑↗→↘↓↙←↖'[Math.round(((d+180)%360)/45)%8];
+function agora(i){const h=nowH(),o=D[i][0].find(x=>x.t===h);if(!o)return'';
+ return`<br>Agora (${h}h): vento ${o.wd==null?'—':seta(o.wd)+' '+card(o.wd)+', '+f(o.ws,' km/h',0)} · ondulação ${o.dir==null?'—':seta(o.dir)+' '+card(o.dir)}`}
 function render(){
  if(!D.length)return;
  const late=nowH()>18;if(late)day=1;$('d0').disabled=late;$('d0').className=day?'':'on';$('d1').className=day?'on':'';
  const order=B.map((b,i)=>i).sort((a,b)=>(best(b)?.s??0)-(best(a)?.s??0));
  if(sel==null)sel=order[0];
- $('rank').innerHTML=order.map((i,k)=>{const o=best(i);return`<button class="b ${k?'':'top'} ${i===sel?'sel':''}" data-b="${i}"><span><b>${k+1}ª Praia ${({Garopaba:'de ',Ibiraquera:'de ','Itapirubá Norte':'de ',Silveira:'do ',Ouvidor:'do ',Rosa:'do ',Porto:'do ','d’Água':''}[B[i].n]??'da ')+B[i].n}</b><br><small>${o?`melhor às ${o.t}h, ${f(o.h,' m')}, ${cls(o.s).toLowerCase()} condições`:'sem dados'}</small></span><span class="n">${o?f(o.s,''):'–'}</span></button>`}).join('');
+ $('rank').innerHTML=order.map((i,k)=>{const o=best(i);return`<button class="b ${k?'':'top'} ${i===sel?'sel':''}" data-b="${i}"><span><b>${k+1}ª Praia ${({Garopaba:'de ',Ibiraquera:'de ','Itapirubá Norte':'de ',Silveira:'do ',Ouvidor:'do ',Rosa:'do ',Porto:'do ','d’Água':''}[B[i].n]??'da ')+B[i].n}</b><br><small>${o?`melhor às ${o.t}h, ${f(o.h,' m')}, ${cls(o.s).toLowerCase()} condições`:'sem dados'}${agora(i)}</small></span><span class="n">${o?f(o.s,''):'–'}</span></button>`}).join('');
  const o=at(sel),b=B[sel],a=D[sel][day],bt=best(sel);
  $('det').innerHTML=`<h2>${b.n}: hora a hora</h2><div class="card">
  <div class="m">${bt?`Melhor horário: ${bt.t}h, nota ${f(bt.s,'')}, ondas ${f(bt.h,' m')}, vento ${card(bt.wd)} ${f(bt.ws,' km/h',0)}, mar ${sea(bt)}.`:'Sem nota disponível.'}</div>
