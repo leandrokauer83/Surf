@@ -25,7 +25,7 @@ button.on{background:var(--sea);color:var(--bg);border-color:var(--sea)}
 .tl .on{color:var(--ink);background:none}.tl .on i{opacity:1;background:var(--sun)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}dt{color:var(--mut)}dd{margin:0;font-weight:600}
 .x{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;width:100%;margin:4px 0 10px}summary{cursor:pointer;font-weight:600}label{display:block}
+input[type=time],select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;width:100%;margin:4px 0 10px}summary{cursor:pointer;font-weight:600}label{display:block}
 </style></head><body><main>
 <h1>Surf Garopaba e Imbituba</h1>
 <div id="upd" class="m">Carregando previsão…</div>
@@ -36,7 +36,7 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 <h2>Comparar praias</h2>
 <div id="pick" class="row"></div><div id="cmp" class="x card" style="margin-top:8px"></div>
 <h2>Diário de surf</h2>
-<div class="card"><label>Praia<select id="lb"></select></label><label>Dia<select id="ld"></select></label><label>Hora<select id="lh"></select></label>
+<div class="card"><label>Praia<select id="lb"></select></label><label>Dia<select id="ld"></select></label><label>Início<input type="time" id="lh" value="08:00"></label><label>Fim<input type="time" id="lf" value="10:00"></label>
 <label>Como foi o surf?<select id="ln"><option value="5">5 · ótimo</option><option value="4">4 · bom</option><option value="3" selected>3 · regular</option><option value="2">2 · fraco</option><option value="1">1 · ruim</option></select></label>
 <label>Tamanho para você<select id="lt"><option value="-1">pequeno demais</option><option value="0" selected>bom</option><option value="1">grande demais</option></select></label>
 <div class="row"><button id="lg">Registrar sessão</button></div><p id="lm" class="m" aria-live="polite"></p><div id="ll"></div></div>
@@ -89,16 +89,21 @@ function learn(){const good=LOG.filter(l=>l.n>=4&&l.t===0);
   if(v.length>=3)b.face=(avg(v.map(l=>l.wd),(b.face+180)%360,v.length)+180)%360;
   if(g.length>=3)b.swell=avg(g.map(l=>l.sw),b.swell,g.length);
   b.ideal+=`; altura ${a.toFixed(1)}–${z.toFixed(1)} m${g.length>=3?' (inclui seu diário)':''}`})}
-function logs(){$('ll').innerHTML=LOG.map((l,i)=>`<p class="m">${l.d.slice(8)}/${l.d.slice(5,7)} ${l.hr}h · ${l.b} · nota ${l.n} · ${l.H.toFixed(1)} m <button data-x="${i}">Apagar</button></p>`).reverse().join('')}
+const num=(v,u,c=1)=>Number.isFinite(v)?v.toFixed(c).replace('.',',')+u:'—';
+function logs(){$('ll').innerHTML=LOG.map((l,i)=>`<p class="m"><b>${l.d.slice(8)}/${l.d.slice(5,7)} ${l.ini?l.ini+'–'+l.fim:l.hr+'h'} · ${l.b} · nota ${l.n} · tamanho ${l.t<0?'pequeno':l.t>0?'grande':'bom'}</b><br>Onda ${num(l.H,' m')} · período ${num(l.p,' s')} · ondulação de ${card(l.sw)}<br>Vento ${num(l.wv,' km/h',0)} de ${card(l.wd)} · rajadas ${num(l.g,' km/h',0)}<br>Nível do mar ${num(l.mare,' m',2)} · água ${num(l.sst,' °C')}<br><button data-x="${i}">Apagar</button></p>`).reverse().join('')}
 function store(msg){let ok=true;try{localStorage.setItem('surf-diario',JSON.stringify(LOG))}catch(e){ok=false}
  apply();build();form();logs();render();$('lm').textContent=msg+(ok?'':' Não foi possível salvar: vale até fechar a página.')}
-async function add(){const b=B[$('lb').value],d=$('ld').value,hr=+$('lh').value,n=+$('ln').value,t=+$('lt').value;
+async function add(){const b=B[$('lb').value],d=$('ld').value,ini=$('lh').value,fim=$('lf').value,hr=+ini.slice(0,2),n=+$('ln').value,t=+$('lt').value;
+ if(!ini||!fim||fim<=ini){$('lm').textContent='O fim precisa ser depois do início.';return}
  $('lm').textContent='Buscando as condições…';
  try{const q=`latitude=${b.lat}&longitude=${b.lon}&timezone=America%2FSao_Paulo&start_date=${d}&end_date=${d}&hourly=`;
   const get=async u=>{const x=await fetch(u);if(!x.ok)throw 0;return(await x.json()).hourly};
-  const[w,m]=await Promise.all([get('https://api.open-meteo.com/v1/forecast?'+q+'wind_speed_10m,wind_direction_10m'),get('https://marine-api.open-meteo.com/v1/marine?'+q+'wave_height,wave_period,wave_direction,sea_level_height_msl')]);
-  const h=m.wave_height[hr],sw=m.wave_direction[hr];if(h==null||sw==null)throw 0;
-  LOG.push({b:b.n,d,hr,n,t,H:h*b.exp,p:m.wave_period[hr],sw,wd:w.wind_direction_10m[hr],wv:w.wind_speed_10m[hr],mare:m.sea_level_height_msl[hr]});
+  const[w,m]=await Promise.all([get('https://api.open-meteo.com/v1/forecast?'+q+'wind_speed_10m,wind_direction_10m,wind_gusts_10m'),get('https://marine-api.open-meteo.com/v1/marine?'+q+'wave_height,wave_period,wave_direction,sea_level_height_msl,sea_surface_temperature')]);
+  // média das horas cobertas pela sessão
+  const ult=Math.max(hr,+fim.slice(0,2)-(fim.slice(3)==='00'?1:0)),hs=Array.from({length:ult-hr+1},(_,k)=>hr+k);
+  const vals=a=>hs.map(k=>a?.[k]).filter(v=>v!=null),med=a=>{const v=vals(a);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null},dirm=a=>{const v=vals(a);return v.length?avg(v,v[0],1e9):null};
+  const h=med(m.wave_height),sw=dirm(m.wave_direction),wd=dirm(w.wind_direction_10m),wv=med(w.wind_speed_10m);if([h,sw,wd,wv].includes(null))throw 0;
+  LOG.push({b:b.n,d,hr,ini,fim,n,t,H:h*b.exp,p:med(m.wave_period),sw,wd,wv,mare:med(m.sea_level_height_msl),g:med(w.wind_gusts_10m),sst:med(m.sea_surface_temperature)});
   store('Sessão registrada.')}catch(e){$('lm').textContent='Não consegui buscar as condições. Confira a internet e tente de novo.'}}
 function exportar(){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'surf',LOG,CFG})],{type:'application/json'}));
@@ -107,7 +112,7 @@ function exportar(){const a=document.createElement('a');
 // Junta o backup ao que já existe, sem duplicar sessões
 function merge(x){if(x?.app!=='surf'||!Array.isArray(x.LOG))throw 0;
  const key=l=>[l.b,l.d,l.hr].join('|'),have=new Set(LOG.map(key)),nomes=B.map(b=>b.n);let n=0;
- for(const l of x.LOG){if(!l||!nomes.includes(l.b)||!/^\d{4}-\d\d-\d\d$/.test(l.d)||!['hr','n','t','H','sw','wd','wv'].every(k=>Number.isFinite(l[k]))||have.has(key(l)))continue;LOG.push(l);have.add(key(l));n++}
+ for(const l of x.LOG){if(!l||!nomes.includes(l.b)||!/^\d{4}-\d\d-\d\d$/.test(l.d)||!['hr','n','t','H','sw','wd','wv'].every(k=>Number.isFinite(l[k]))||(l.ini!=null&&![l.ini,l.fim].every(v=>/^\d\d:\d\d$/.test(v)))||have.has(key(l)))continue;LOG.push(l);have.add(key(l));n++}
  for(const nm of nomes){const c=x.CFG?.[nm];if(c)CFG[nm]={...(Number.isFinite(c.w)&&{w:c.w}),...(Number.isFinite(c.s)&&{s:c.s})}}
  LOG.sort((a,b)=>a.d.localeCompare(b.d)||a.hr-b.hr);
  try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}
@@ -209,7 +214,6 @@ $('rs').onclick=()=>{delete CFG[B[$('cb').value].n];save('Padrão restaurado.')}
 apply();form();
 $('lb').innerHTML=$('cb').innerHTML;
 $('ld').innerHTML=[0,1,2,3,4,5,6].map(k=>{const v=new Date(Date.now()-k*864e5).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});return`<option value="${v}">${k?v.slice(8)+'/'+v.slice(5,7):'Hoje'}</option>`}).join('');
-$('lh').innerHTML=Array.from({length:15},(_,k)=>`<option value="${k+5}"${k==3?' selected':''}>${k+5}h</option>`).join('');
 $('lg').onclick=add;$('ex').onclick=exportar;
 $('im').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{merge(JSON.parse(await f.text()))}catch(x){$('bm').textContent='Arquivo de backup inválido.'}e.target.value=''};
 $('ll').onclick=e=>{const x=e.target.dataset.x;if(x!=null){LOG.splice(+x,1);store('Sessão apagada.')}};
